@@ -40,11 +40,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TARGET: ${{ inputs.target }}
         run: |
           set -euo pipefail
 
-          version="${{ inputs.version }}"
-          target="${{ inputs.target }}"
+          version="$RELEASE_VERSION"
+          target="$RELEASE_TARGET"
 
           if [[ ! "${version}" =~ ^v[0-9]+[.][0-9]+[.][0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
             echo "Release version must look like vX.Y.Z: ${version}" >&2
@@ -134,11 +136,19 @@ jobs:
           windows-platform: ${{ matrix.windows_platform }}
           vcpkg-triplet: ${{ matrix.vcpkg_triplet }}
 
+  dependencies:
+    needs: validate
+    uses: ./.github/workflows/dependencies.yml
+    with:
+      revision: ${{ needs.validate.outputs.target }}
+
   publish:
     name: Create release
+    environment: release
     needs:
       - validate
       - build-binaries
+      - dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
